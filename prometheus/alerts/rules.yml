@@ -1,0 +1,31 @@
+groups:
+  - name: sites
+    rules:
+      - alert: SiteDown
+        expr: probe_success == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сайт недоступен: {{ $labels.instance }}"
+          description: "Проверка {{ $labels.instance }} падает более 1 минуты."
+
+  - name: server
+    rules:
+      - alert: HighCPU
+        expr: 100 - (avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая загрузка CPU на {{ $labels.instance }}"
+          description: "CPU > 90% более 2 минут (сейчас: {{ $value | printf \"%.1f\" }}%)."
+
+      - alert: HighDiskUsage
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Мало места на диске {{ $labels.mountpoint }}"
+          description: "Занято > 85% на {{ $labels.instance }} ({{ $labels.mountpoint }})."
